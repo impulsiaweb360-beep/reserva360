@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle2, Loader2, ShieldCheck, ArrowRight } from 'lucide-react';
 import { CRM_SECTORS } from '@/lib/crm/constants';
+import { track } from '@/lib/analytics';
 import { REQUEST_TYPES, EMPLOYEE_RANGES, CURRENT_SYSTEMS, CONSENT_TEXTS } from '@/lib/crm/consent';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -88,7 +89,7 @@ export default function LeadCaptureForm({ defaultRequest = 'info', page = '/cont
         if (tsWidget.current && window.turnstile) { window.turnstile.reset(tsWidget.current); tsToken.current = ''; }
         return;
       }
-      try { window.dataLayer?.push({ event: 'generate_lead', lead_request: request, form_page: page }); } catch { /* sin analítica */ }
+      try { track('generate_lead', { lead_request: request, form_page: page }); } catch { /* sin analítica */ }
       setState({ sending: false, error: null, field: null, done: { signupUrl: j.signupUrl || null } });
     } catch {
       setState({ sending: false, error: 'Error de conexión. Inténtalo de nuevo.', field: null, done: null });

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { GTM_ID } from '@/lib/site';
+import { GTM_ID, GA4_ID } from '@/lib/site';
 import { track, pageType } from '@/lib/analytics';
 
 const KEY = 'r360_cookie_consent'; // 'granted' | 'denied'
@@ -17,6 +17,27 @@ function loadGtm() {
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(GTM_ID)}`;
   document.head.appendChild(s);
+}
+
+// Carga Google Analytics 4 (gtag.js) directamente. Solo se llama con consentimiento.
+function loadGa4() {
+  if (typeof window === 'undefined' || !GA4_ID || window.__r360Ga4Loaded) return;
+  window.__r360Ga4Loaded = true;
+  window.dataLayer = window.dataLayer || [];
+  // eslint-disable-next-line prefer-rest-params
+  window.gtag = window.gtag || function gtag() { window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  // Las vistas de página (también en navegación interna) las registra la medición mejorada de GA4
+  window.gtag('config', GA4_ID, { anonymize_ip: true });
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA4_ID)}`;
+  document.head.appendChild(s);
+}
+
+function loadAnalytics() {
+  loadGa4();
+  loadGtm();
 }
 
 function gtagConsent(mode, granted) {
@@ -47,7 +68,7 @@ export default function ConsentManager() {
     try { c = localStorage.getItem(KEY); } catch { /* */ }
     gtagConsent('default', c === 'granted');
     setChoice(c);
-    if (c === 'granted') loadGtm();
+    if (c === 'granted') loadAnalytics();
     const onOpen = () => setOpen(true);
     window.addEventListener('r360-open-cookies', onOpen);
     return () => window.removeEventListener('r360-open-cookies', onOpen);
@@ -65,7 +86,7 @@ export default function ConsentManager() {
     gtagConsent('update', granted);
     setChoice(v);
     setOpen(false);
-    if (granted) loadGtm();
+    if (granted) loadAnalytics();
   };
 
   // No mostrar el aviso dentro de la app privada ni en las páginas de reserva de los negocios
