@@ -115,7 +115,7 @@ export default function BookPage() {
           service_id: serviceId,
           employee_id: employeeId || 'any',
         });
-        const r = await fetch(`/api/public/${slug}/slots?${params.toString()}`);
+        const r = await fetch(`/api/public/${slug}/slots?${params.toString()}`, { cache: 'no-store' });
         const j = await r.json();
         if (!cancelled) setAvailableSlots(r.ok ? j.slots || [] : []);
       } catch {

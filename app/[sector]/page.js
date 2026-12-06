@@ -7,9 +7,11 @@ import { PrimaryCta, SecondaryCta, CtaNote } from '@/components/marketing/CtaBut
 import { EarlyAccessCard } from '@/components/marketing/EarlyAccess';
 import { BrowserShot, PhoneShot } from '@/components/marketing/Screenshot';
 import Faq from '@/components/marketing/Faq';
-import JsonLd, { breadcrumbLd, faqLd } from '@/components/marketing/JsonLd';
+import JsonLd, { breadcrumbLd, faqLd, webPageLd } from '@/components/marketing/JsonLd';
 import { SECTORS, getSector } from '@/lib/marketing/sectors';
-import { POSTS } from '@/lib/marketing/blog';
+import { POSTS, getPost } from '@/lib/marketing/blog';
+import { getSectorExtras } from '@/lib/marketing/sector-extras';
+import { Clock, X } from 'lucide-react';
 import { pageMetadata } from '@/lib/site';
 
 const ICONS = { Activity, Scissors, Sparkles, PawPrint, Apple, Dumbbell, Stethoscope };
@@ -23,7 +25,8 @@ export function generateStaticParams() {
 export function generateMetadata({ params }) {
   const s = getSector(params.sector);
   if (!s) return {};
-  return { ...pageMetadata({ title: s.title, description: s.description, path: `/${s.slug}` }), keywords: s.keywords };
+  const x = getSectorExtras(s.slug);
+  return { ...pageMetadata({ title: x?.seoTitle || s.title, description: s.description, path: `/${s.slug}`, image: `/${s.slug}/opengraph-image` }), keywords: s.keywords };
 }
 
 export default function SectorPage({ params }) {
@@ -31,12 +34,15 @@ export default function SectorPage({ params }) {
   if (!s) notFound();
   const Icon = ICONS[s.icon] || CalendarDays;
   const related = SECTORS.filter((x) => x.slug !== s.slug);
-  const posts = [...POSTS.filter((p) => p.sector === s.slug), ...POSTS.filter((p) => !p.sector)].slice(0, 3);
+  const x = getSectorExtras(s.slug);
+  // Artículos elegidos para cada sector (enlazado interno); si faltan, se completan con los del sector
+  const posts = [...new Set([...(x?.posts || []), ...POSTS.filter((p) => p.sector === s.slug).map((p) => p.slug)])].map(getPost).filter(Boolean).slice(0, 4);
+  const faqs = [...s.faqs, ...(x?.faqs || [])];
   const loc = `sector-${s.slug}`;
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
-      <JsonLd data={[breadcrumbLd([{ name: 'Inicio', path: '/' }, { name: s.name, path: `/${s.slug}` }]), faqLd(s.faqs)]} />
+      <JsonLd data={[webPageLd({ name: s.h1, description: s.description, path: `/${s.slug}` }), breadcrumbLd([{ name: 'Inicio', path: '/' }, { name: s.name, path: `/${s.slug}` }]), faqLd(faqs)]} />
       <MarketingHeader />
       <main id="contenido">
         {/* HERO */}
@@ -66,6 +72,16 @@ export default function SectorPage({ params }) {
             </div>
           </div>
         </section>
+
+        {/* DÍA A DÍA DEL SECTOR */}
+        {x?.day && (
+          <section aria-labelledby="dia" className="pt-16 md:pt-20">
+            <div className="container mx-auto max-w-3xl px-4 md:px-6">
+              <h2 id="dia" className="text-3xl font-bold tracking-tight">{x.dayTitle}</h2>
+              <p className="mt-4 text-lg leading-relaxed text-slate-700">{x.day}</p>
+            </div>
+          </section>
+        )}
 
         {/* PROBLEMAS */}
         <section aria-labelledby="problemas" className="py-16 md:py-20">
@@ -99,9 +115,9 @@ export default function SectorPage({ params }) {
               <div>
                 <h3 className="font-semibold text-slate-900">Citas también desde el WhatsApp Business de tu negocio</h3>
                 <p className="mt-1 text-sm leading-relaxed text-slate-700">
-                  En el plan Pro conectas el número de WhatsApp Business de tu {s.name === 'Clínicas y consultas' ? 'clínica' : 'negocio'} y tus clientes
+                  En los planes Pro y Business conectas el número de WhatsApp Business de tu {s.name === 'Clínicas y consultas' ? 'clínica' : 'negocio'} y tus clientes
                   pueden reservar, consultar, cambiar o cancelar sus citas con menús y botones. Además reciben por WhatsApp la confirmación de la cita, el recordatorio
-                  24 horas antes y los avisos de cita cambiada o cancelada, y tú un aviso de cada reserva nueva.
+                  del día antes de la cita y los avisos de cita cambiada o cancelada, y tú un aviso de cada reserva nueva.
                 </p>
                 {/* Enlace interno a la landing del asistente de WhatsApp (refuerzo SEO) */}
                 <Link
@@ -117,6 +133,38 @@ export default function SectorPage({ params }) {
           </div>
         </section>
 
+        {/* SERVICIOS DE EJEMPLO + ANTES / DESPUÉS */}
+        {x && (
+          <section aria-labelledby="ejemplos" className="pt-16 md:pt-20">
+            <div className="container mx-auto grid gap-10 px-4 md:px-6 lg:grid-cols-[1fr_1.3fr] [&>*]:min-w-0">
+              <div>
+                <h2 id="ejemplos" className="text-2xl font-bold tracking-tight md:text-3xl">Servicios que puedes configurar</h2>
+                <p className="mt-2 text-sm text-slate-500">Ejemplos: tú decides el nombre, la duración y el precio de cada uno.</p>
+                <ul className="mt-6 divide-y rounded-2xl border border-slate-200">
+                  {x.services.map(([n, m]) => (
+                    <li key={n} className="flex items-center justify-between px-4 py-3 text-slate-700">
+                      <span>{n}</span><span className="flex items-center gap-1 text-sm text-slate-500"><Clock className="h-4 w-4" aria-hidden="true" />{m} min</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Antes y después de digitalizar la agenda</h2>
+                <div className="mt-6 overflow-x-auto">
+                  <table className="w-full min-w-[480px] text-left text-sm">
+                    <thead><tr className="border-b text-slate-500"><th className="py-2 pr-4 font-medium">Sin agenda online</th><th className="py-2 font-medium">Con Reserva360</th></tr></thead>
+                    <tbody className="divide-y">
+                      {x.beforeAfter.map(([a, b]) => (
+                        <tr key={a}><td className="py-3 pr-4 text-slate-600">{a}</td><td className="py-3 font-medium text-slate-800">{b}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* FUNCIONES + CONFIGURACIÓN */}
         <section className="py-16 md:py-20">
           <div className="container mx-auto grid gap-12 px-4 md:px-6 lg:grid-cols-2">
@@ -125,6 +173,10 @@ export default function SectorPage({ params }) {
               <ul className="mt-6 space-y-3">
                 {s.features.map((f) => <li key={f} className="flex gap-3 text-slate-700"><Check className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />{f}</li>)}
               </ul>
+              <p className="mt-4 text-xs text-slate-500" data-testid="sector-plan-note">
+                Varios profesionales, vacaciones, recordatorios, estadísticas y WhatsApp están en los planes Pro y Business; el cobro online, en Business.
+                Durante el lanzamiento, todas las cuentas tienen las funciones del plan Pro.
+              </p>
             </div>
             <div>
               <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Cómo se configura tu negocio</h2>
@@ -162,11 +214,20 @@ export default function SectorPage({ params }) {
 
         <div className="container mx-auto px-4 md:px-6"><EarlyAccessCard location={`${loc}-early-access`} /></div>
 
+        {x?.notFor && (
+          <div className="container mx-auto max-w-3xl px-4 pt-12 md:px-6">
+            <div className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900" data-testid="sector-not-for">
+              <X className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+              <p><b>Lo que Reserva360 no hace.</b> {x.notFor}</p>
+            </div>
+          </div>
+        )}
+
         {/* FAQ */}
         <section aria-labelledby="faq-sector" className="py-16 md:py-20">
           <div className="container mx-auto max-w-3xl px-4 md:px-6">
             <h2 id="faq-sector" className="text-center text-3xl font-bold tracking-tight">Preguntas frecuentes sobre Reserva360 para {s.name.toLowerCase()}</h2>
-            <div className="mt-10"><Faq faqs={s.faqs} /></div>
+            <div className="mt-10"><Faq faqs={faqs} /></div>
           </div>
         </section>
 
@@ -198,7 +259,10 @@ export default function SectorPage({ params }) {
           <div className="container mx-auto px-4 text-center md:px-6">
             <h2 className="text-3xl font-bold tracking-tight">Prueba Reserva360 en tu negocio</h2>
             <p className="mx-auto mt-3 max-w-xl text-slate-600">Configura tus servicios y horarios en unos minutos y comparte tu enlace de reservas.</p>
-            <div className="mt-8 flex justify-center"><PrimaryCta location={`${loc}-final`} /></div>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <PrimaryCta location={`${loc}-final`} />
+              <Link href="/demo" className="text-sm font-semibold text-indigo-700 hover:underline">Prefiero pedir una demostración</Link>
+            </div>
             <CtaNote className="mt-4" />
           </div>
         </section>

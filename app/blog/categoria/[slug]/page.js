@@ -12,7 +12,7 @@ export const generateStaticParams = () => BLOG_CATEGORIES.map((c) => ({ slug: c.
 export function generateMetadata({ params }) {
   const c = getCategory(params.slug);
   if (!c) return {};
-  return pageMetadata({ title: `${c.name}: artículos y guías | Blog Reserva360`, description: c.description, path: `/blog/categoria/${c.slug}` });
+  return pageMetadata({ title: `${c.name}: guías | Blog de Reserva360`, description: c.description, path: `/blog/categoria/${c.slug}` });
 }
 
 export default function CategoryPage({ params }) {

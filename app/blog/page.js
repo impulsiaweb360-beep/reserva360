@@ -6,7 +6,7 @@ import { BLOG_CATEGORIES, sortedPosts } from '@/lib/marketing/blog';
 import { pageMetadata } from '@/lib/site';
 
 export const metadata = pageMetadata({
-  title: 'Blog de gestión de citas y reservas para negocios | Reserva360',
+  title: 'Blog de gestión de citas para negocios | Reserva360',
   description: 'Guías prácticas para organizar tu agenda, reducir ausencias, gestionar horarios de empleados y conseguir más reservas en tu negocio.',
   path: '/blog',
 });

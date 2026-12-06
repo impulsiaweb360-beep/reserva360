@@ -35,9 +35,10 @@ export async function GET(request) {
   // Auth opcional con header / query secret
   const auth = request.headers.get('authorization');
   const querySecret = new URL(request.url).searchParams.get('secret');
-  const ok =
+  // Vercel Cron envía «Authorization: Bearer $CRON_SECRET» si la variable CRON_SECRET existe en el proyecto
+  const ok = Boolean(process.env.CRON_SECRET) && (
     (auth && auth === `Bearer ${process.env.CRON_SECRET}`) ||
-    (querySecret && querySecret === process.env.CRON_SECRET);
+    (querySecret && querySecret === process.env.CRON_SECRET));
   if (!ok) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

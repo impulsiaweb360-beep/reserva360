@@ -14,6 +14,15 @@ import { track } from '@/lib/analytics';
 
 const eur = (n) => `${Number(n).toLocaleString('es-ES', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`;
 
+// Fecha estimada de la primera renovación del fundador anual: hoy + 13 meses
+function bonusRenewal() {
+  const d = new Date();
+  const day = d.getDate();
+  const t = new Date(d.getFullYear(), d.getMonth() + 13, 1);
+  t.setDate(Math.min(day, new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate()));
+  return t.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 export default function BillingSettings() {
   const [s, setS] = useState(null);
   const [interval, setInterval_] = useState('month');
@@ -102,7 +111,7 @@ export default function BillingSettings() {
           {founderOn && (
             <div className="flex items-start gap-2 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900" data-testid="billing-founder-banner">
               <Award className="mt-0.5 h-4 w-4 shrink-0" />
-              <span><b>Precio de fundador:</b> {FOUNDER_DISCOUNT} % de descuento en tus {FOUNDER_CYCLES} primeros pagos mensuales. Después, precio normal. En pago anual pagas el precio anual normal, que ya incluye un mes gratis.</span>
+              <span><b>Precio de fundador:</b> {FOUNDER_DISCOUNT} % de descuento en tus {FOUNDER_CYCLES} primeros pagos mensuales, o en pago anual <b>13 meses por el precio de 12</b> (1 mes gratis). Después, precio normal.</span>
             </div>
           )}
           {f?.status === 'active' && paid && (
@@ -156,6 +165,8 @@ export default function BillingSettings() {
               const price = interval === 'year' ? p.yearly : p.monthly;
               // El precio fundador solo existe en pago mensual (en anual: precio normal, con un mes gratis incluido)
               const fPrice = founderOn && p.key !== 'free' && interval === 'month' ? founderPrice(price) : null;
+              // Fundador anual: precio anual normal + 1 mes gratis (13 meses cubiertos)
+              const fBonus = founderOn && p.key !== 'free' && interval === 'year';
               return (
                 <div key={p.id} data-testid={`plan-card-${p.key}`}
                   className={`relative flex flex-col rounded-xl border p-5 ${p.popular ? 'border-indigo-500 ring-1 ring-indigo-500' : ''}`}>
@@ -175,6 +186,9 @@ export default function BillingSettings() {
                   <div className="my-3">
                     <span className="text-3xl font-extrabold">{eur(price)}</span>
                     <span className="text-sm text-slate-500">{p.key === 'free' ? '' : interval === 'year' ? ' /año' : ' /mes'}</span>
+                    {fBonus && (
+                      <div className="text-xs font-medium text-indigo-700" data-testid={`plan-founder-bonus-${p.key}`}>Fundador: 13 meses por el precio de 12 (1 mes gratis)</div>
+                    )}
                   </div>
                   )}
                   <ul className="mb-4 flex-1 space-y-1.5 text-sm">
@@ -195,8 +209,8 @@ export default function BillingSettings() {
                     </Button>
                   ) : (
                     <Button data-testid={`plan-subscribe-${p.key}`} disabled={!!busy || !s.stripeConfigured || s.migrationNeeded}
-                      onClick={() => (fPrice != null
-                        ? setConfirm({ key: p.key, name: p.name, price, fPrice, interval })
+                      onClick={() => (fPrice != null || fBonus
+                        ? setConfirm({ key: p.key, name: p.name, price, fPrice, interval, bonus: fBonus })
                         : go(p.key, '/api/billing/checkout', { plan: p.key, interval }))}>
                       {busy === p.key && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
                       Suscribirme a {p.name}
@@ -224,12 +238,25 @@ export default function BillingSettings() {
                 {confirm && (
                   <>
                     <p>Plan <b>{confirm.name}</b> {confirm.interval === 'year' ? 'anual' : 'mensual'}:</p>
-                    <ul className="list-disc space-y-1 pl-5">
-                      <li>Precio promocional: <b>{eur(confirm.fPrice)}{confirm.interval === 'year' ? ' el primer año' : '/mes'}</b> ({FOUNDER_DISCOUNT} % de descuento).</li>
-                      <li>Duración: {confirm.interval === 'year' ? 'el primer pago anual' : `tus ${FOUNDER_CYCLES} primeros pagos mensuales`}.</li>
-                      <li>Después: <b>{eur(confirm.price)}{confirm.interval === 'year' ? '/año' : '/mes'}</b> (precio normal vigente).</li>
-                    </ul>
-                    <p className="text-xs">El beneficio es único por negocio: si cancelas durante la promoción, pierdes los ciclos con descuento que te queden.</p>
+                    {confirm.bonus ? (
+                      <>
+                        <ul className="list-disc space-y-1 pl-5">
+                          <li>Pagas hoy <b>{eur(confirm.price)}</b> (precio anual normal).</li>
+                          <li>Tu pago cubre <b>13 meses</b> (12 + 1 mes gratis de fundador): la primera renovación será el <b>{bonusRenewal()}</b>.</li>
+                          <li>Después: <b>{eur(confirm.price)}/año</b> (precio normal vigente).</li>
+                        </ul>
+                        <p className="text-xs">El beneficio es único por negocio. En el portal de Stripe el mes extra puede aparecer como «periodo de prueba», aunque ya esté pagado.</p>
+                      </>
+                    ) : (
+                      <>
+                        <ul className="list-disc space-y-1 pl-5">
+                          <li>Precio promocional: <b>{eur(confirm.fPrice)}/mes</b> ({FOUNDER_DISCOUNT} % de descuento).</li>
+                          <li>Duración: tus {FOUNDER_CYCLES} primeros pagos mensuales.</li>
+                          <li>Después: <b>{eur(confirm.price)}/mes</b> (precio normal vigente).</li>
+                        </ul>
+                        <p className="text-xs">El beneficio es único por negocio: si cancelas durante la promoción, pierdes los ciclos con descuento que te queden.</p>
+                      </>
+                    )}
                   </>
                 )}
               </div>

@@ -29,7 +29,7 @@ const FEATURES = [
   { icon: Globe2, t: 'Reservas online 24 h', d: 'Tu propia página de reservas. El cliente elige servicio, profesional, día y hora sin llamarte.' },
   { icon: CalendarDays, t: 'Agenda sin solapes', d: 'Los huecos se calculan con tus horarios, pausas y la duración de cada servicio.' },
   { icon: UserCog, t: 'Empleados y horarios', d: 'Horario propio por profesional, días libres y vacaciones bloqueadas.' },
-  { icon: BellRing, t: 'Recordatorios automáticos', d: 'Confirmación al reservar y recordatorio 24 h antes por email, y por WhatsApp en el plan Pro.' },
+  { icon: BellRing, t: 'Recordatorios automáticos', d: 'Confirmación por email al reservar en todos los planes. En Pro y Business, además, recordatorio el día antes de la cita por email y WhatsApp.' },
   { icon: Users, t: 'Clientes y servicios', d: 'Fichas de clientes con notas y número de visitas, y un catálogo de servicios con duración y precio.' },
   { icon: MessageCircle, t: 'Citas por WhatsApp Business', d: 'Conecta el WhatsApp Business de tu negocio: tus clientes reservan, ven, cambian o cancelan sus citas con menús y botones (plan Pro).' },
   { icon: CreditCard, t: 'Pagos y señales', d: 'Marca cobros como pagados o, en el plan Business, cobra online con tu propia cuenta de Stripe.' },
@@ -44,12 +44,12 @@ const STEPS = [
 
 const FAQS = [
   { q: '¿Qué es Reserva360?', a: 'Es un software de gestión de citas y reservas online para negocios que trabajan con cita previa. Reúne en una sola plataforma la agenda, la página de reservas, los clientes, los empleados y los recordatorios.' },
-  { q: '¿Cuánto cuesta?', a: `Durante la fase de lanzamiento es gratis. Cuando abramos oficialmente, quienes se hayan registrado antes tendrán un ${EARLY_ACCESS.discount} de descuento durante sus ${EARLY_ACCESS.months} primeros meses con pago mensual, o un mes gratis si pagan en anual. Hay un plan Free (1 profesional, hasta 50 reservas al mes), Pro (19,99 €/mes) y Business (39,99 €/mes).` },
+  { q: '¿Cuánto cuesta?', a: `Durante la fase de lanzamiento es gratis. Cuando abramos oficialmente, quienes se hayan registrado antes tendrán un ${EARLY_ACCESS.discount} de descuento en sus ${EARLY_ACCESS.months} primeros meses de Pro o Business con pago mensual, o 13 meses por el precio de 12 si pagan en anual. Para conseguirlo hay que crear la cuenta y configurar el negocio (datos, un servicio, horario y un profesional) antes de la apertura. Hay un plan Free (1 profesional, hasta 50 reservas al mes), Pro (19,99 €/mes) y Business (39,99 €/mes).` },
   { q: '¿Necesito tarjeta para registrarme?', a: 'No. Creas tu cuenta con tu email y empiezas a usarlo.' },
   { q: '¿Mis clientes tienen que descargar una aplicación?', a: 'No. Reservan desde el navegador del móvil o del ordenador con tu enlace, sin crear cuenta.' },
   { q: '¿Puedo gestionar a varios empleados?', a: 'Sí. Cada profesional tiene su horario, sus días libres y sus vacaciones. El plan Pro admite hasta 3 profesionales y el Business hasta 10.' },
   { q: '¿Los clientes pueden cancelar o cambiar su cita?', a: 'Sí. El email de confirmación incluye un enlace para cambiar o cancelar la cita, y el hueco se libera al momento.' },
-  { q: '¿Puedo gestionar las citas con el WhatsApp Business de mi negocio?', a: 'Sí, en el plan Pro. Conectas el número de WhatsApp Business de tu negocio a través de YCloud, un proveedor oficial de la API de WhatsApp Business. Desde ese número tus clientes pueden reservar, consultar, cambiar o cancelar sus citas con un asistente de menús y botones. Reserva360 también les envía la confirmación, el recordatorio 24 horas antes y los avisos de cambios, y a ti te avisa de cada reserva nueva.' },
+  { q: '¿Puedo gestionar las citas con el WhatsApp Business de mi negocio?', a: 'Sí, en los planes Pro y Business. Conectas el número de WhatsApp Business de tu negocio a través de YCloud, un proveedor oficial de la API de WhatsApp Business. Desde ese número tus clientes pueden reservar, consultar, cambiar o cancelar sus citas con un asistente de menús y botones. Reserva360 también les envía la confirmación, el recordatorio el día antes de la cita y los avisos de cambios, y a ti te avisa de cada reserva nueva.' },
   { q: '¿Mis datos están separados de los de otros negocios?', a: 'Sí. Cada negocio solo puede ver y gestionar su propia información.' },
 ];
 
@@ -166,7 +166,7 @@ export default function Landing() {
               <div className="rounded-2xl border border-slate-200 bg-white p-6">
                 <h3 className="font-semibold">Avisos automáticos</h3>
                 <ul className="mt-4 space-y-2 text-sm text-slate-700">
-                  {['Confirmación al reservar', 'Recordatorio 24 horas antes', 'Aviso si la cita cambia o se cancela', 'Aviso al negocio de cada reserva nueva'].map((x) => (
+                  {['Confirmación al reservar', 'Recordatorio el día antes de la cita', 'Aviso si la cita cambia o se cancela', 'Aviso al negocio de cada reserva nueva'].map((x) => (
                     <li key={x} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />{x}</li>
                   ))}
                 </ul>
@@ -286,7 +286,7 @@ export default function Landing() {
               <h2 id="precios-titulo" className="text-3xl font-bold tracking-tight md:text-4xl">Precios claros, sin permanencia</h2>
               <p className="mt-3 text-slate-600">
                 Ahora, durante el lanzamiento, es <strong>gratis</strong>. Si te registras antes de la apertura oficial, tendrás un{' '}
-                <strong>{EARLY_ACCESS.discount} de descuento durante {EARLY_ACCESS.months} meses</strong> con pago mensual, o <strong>un mes gratis</strong> si pagas en anual.
+                <strong>{EARLY_ACCESS.discount} de descuento en tus {EARLY_ACCESS.months} primeros meses</strong> con pago mensual, o <strong>13 meses por el precio de 12</strong> si pagas en anual, siempre que dejes configurado tu negocio antes de la apertura.
               </p>
             </div>
             <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-3">
@@ -324,6 +324,17 @@ export default function Landing() {
               ¿Tienes otra duda? Lee nuestro <Link href="/blog" className="font-medium text-indigo-600 hover:underline">blog</Link> o escríbenos a{' '}
               <a href="mailto:reserva360.app@gmail.com" className="font-medium text-indigo-600 hover:underline">reserva360.app@gmail.com</a>.
             </p>
+            {/* Enlaces internos a las dos guías principales (cada una con su intención de búsqueda) */}
+            <div className="mt-8 grid gap-3 sm:grid-cols-2" data-testid="home-guides">
+              <Link href="/blog/que-debe-tener-programa-gestion-citas" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm hover:border-indigo-300">
+                <span className="block font-semibold text-slate-900">Qué debe tener un programa de gestión de citas</span>
+                <span className="text-slate-600">Checklist de funciones imprescindibles antes de elegir.</span>
+              </Link>
+              <Link href="/blog/mejores-apps-gestion-citas-control-reservas" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm hover:border-indigo-300">
+                <span className="block font-semibold text-slate-900">Cómo elegir un software de gestión de citas</span>
+                <span className="text-slate-600">Tipos de herramientas, ventajas e inconvenientes.</span>
+              </Link>
+            </div>
           </div>
         </section>
 

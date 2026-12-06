@@ -18,7 +18,8 @@ const LOC = 'landing-whatsapp';
 
 export const metadata = {
   ...pageMetadata({
-    title: 'Asistente virtual y chatbot de gestión de citas por WhatsApp | Reserva360',
+    title: 'Chatbot de citas por WhatsApp: asistente 24/7 | Reserva360',
+    image: `${PATH}/opengraph-image`,
     description: 'Automatiza la agendación de citas por WhatsApp 24/7 con asistente virtual. Tus clientes reservan, confirman y reprograman sin llamadas.',
     path: PATH,
   }),
@@ -43,14 +44,14 @@ const STEPS = [
 // Avisos automáticos que envía Reserva360 por WhatsApp (plantillas r360_* en lib/whatsapp/templates.js)
 const MESSAGES = [
   { icon: CircleCheck, t: 'Confirmación de cita', d: 'Nada más reservar, el cliente recibe por WhatsApp el resumen: servicio, profesional, día y hora.', when: 'Al reservar' },
-  { icon: BellRing, t: 'Recordatorio 24 horas antes', d: 'El día anterior le recordamos la cita, con un enlace para cambiarla o cancelarla si le surge algo.', when: '24 h antes' },
+  { icon: BellRing, t: 'Recordatorio el día antes de la cita', d: 'El día anterior le recordamos la cita, con un enlace para cambiarla o cancelarla si le surge algo.', when: '24 h antes' },
   { icon: CalendarClock, t: 'Cita cambiada', d: 'Si la cita se cambia de día u hora, el cliente recibe al momento la nueva fecha para que no haya confusiones.', when: 'Al cambiarla' },
   { icon: CalendarX2, t: 'Cita cancelada', d: 'Si la cita se cancela, el cliente recibe la confirmación de la cancelación y el hueco queda libre en tu agenda.', when: 'Al cancelarla' },
 ];
 
 const BENEFITS = [
   { icon: Clock, t: 'Agenda abierta 24/7', d: 'Tus clientes reservan a las 23:00 o un domingo, sin que tengas que coger el móvil.' },
-  { icon: BellRing, t: 'Recordatorios automáticos', d: 'Confirmación, recordatorio 24 horas antes y avisos de cita cambiada o cancelada por WhatsApp, además del email.' },
+  { icon: BellRing, t: 'Recordatorios automáticos', d: 'Confirmación, recordatorio el día antes de la cita y avisos de cita cambiada o cancelada por WhatsApp, además del email.' },
   { icon: UserX, t: 'Menos ausencias (no-shows)', d: 'El recordatorio incluye un enlace para cambiar o cancelar, así el hueco se libera a tiempo para otro cliente.' },
   { icon: RefreshCw, t: 'Reprogramar sin llamadas', d: 'Desde "Mis citas", el cliente cambia la hora o cancela en el mismo chat, con botones.' },
   { icon: CalendarCheck, t: 'Sincronizado con tu agenda', d: 'WhatsApp, la página de reservas y tu panel usan la misma agenda: nunca se ofrece una hora ocupada.' },
@@ -63,7 +64,7 @@ const FAQS = [
   { q: '¿Mis clientes tienen que instalar algo?', a: 'No. Escriben a tu número de WhatsApp como siempre y el asistente les guía con botones.' },
   { q: '¿Pueden cambiar o cancelar su cita por WhatsApp?', a: 'Sí. En "Mis citas" ven sus próximas citas y pueden cambiar la hora o cancelarla. El hueco liberado vuelve a estar disponible al momento.' },
   { q: '¿Puede ofrecer una hora que ya está ocupada?', a: 'No. Solo muestra huecos libres y, justo antes de confirmar, vuelve a comprobar la disponibilidad. Si alguien ha reservado esa hora mientras tanto, propone otras horas libres.' },
-  { q: '¿Qué mensajes se envían por WhatsApp?', a: 'Cuatro avisos automáticos al cliente: la confirmación de la cita al reservar, un recordatorio 24 horas antes, el aviso de cita cambiada y el aviso de cita cancelada. Además, tú recibes un aviso de cada reserva nueva. Los emails siguen funcionando igual.' },
+  { q: '¿Qué mensajes se envían por WhatsApp?', a: 'Cuatro avisos automáticos al cliente: la confirmación de la cita al reservar, un recordatorio el día antes de la cita, el aviso de cita cambiada y el aviso de cita cancelada. Además, tú recibes un aviso de cada reserva nueva. Los emails siguen funcionando igual.' },
   { q: '¿Puedo seguir usando la página de reservas web?', a: 'Sí. WhatsApp es un canal más: la página de reservas, el panel y el asistente comparten la misma agenda.' },
 ];
 

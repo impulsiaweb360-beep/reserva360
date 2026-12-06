@@ -92,7 +92,7 @@ export default function ManagePage() {
         exclude: appt.id,
       });
       try {
-        const r = await fetch(`/api/public/${appt.tenant.slug}/slots?${params.toString()}`);
+        const r = await fetch(`/api/public/${appt.tenant.slug}/slots?${params.toString()}`, { cache: 'no-store' });
         const j = await r.json().catch(() => ({}));
         if (!cancelled) setSlots(r.ok ? j.slots || [] : []);
       } catch {

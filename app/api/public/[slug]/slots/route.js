@@ -4,6 +4,8 @@ import { getSlotsRange, tenantTz } from '@/lib/booking-server';
 import { localParts } from '@/lib/tz';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+export const revalidate = 0;
 
 // GET /api/public/<slug>/slots?date=YYYY-MM-DD&service_id=...&employee_id=any|<id>&days=1&exclude=<appointmentId>
 // Calcula en servidor los huecos libres en la zona horaria del negocio.
@@ -49,5 +51,5 @@ export async function GET(request, { params }) {
     today: localParts(new Date(), tz).dateStr,
     days: range,
     slots: range[date] || [],
-  });
+  }, { headers: { 'Cache-Control': 'no-store, max-age=0' } });
 }

@@ -8,6 +8,7 @@ export default function JsonLd({ data }) {
 export const organizationLd = () => ({
   '@context': 'https://schema.org',
   '@type': 'Organization',
+  '@id': `${SITE_URL}/#organization`,
   name: SITE_NAME,
   url: SITE_URL,
   logo: absoluteUrl('/brand/logo-reserva360-96.png'),
@@ -17,7 +18,9 @@ export const organizationLd = () => ({
 export const websiteLd = () => ({
   '@context': 'https://schema.org',
   '@type': 'WebSite',
+  '@id': `${SITE_URL}/#website`,
   name: SITE_NAME,
+  publisher: { '@id': `${SITE_URL}/#organization` },
   url: SITE_URL,
   inLanguage: 'es-ES',
 });
@@ -25,7 +28,9 @@ export const websiteLd = () => ({
 export const softwareLd = (plans) => ({
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
+  '@id': `${SITE_URL}/#software`,
   name: SITE_NAME,
+  publisher: { '@id': `${SITE_URL}/#organization` },
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
   url: SITE_URL,
@@ -36,6 +41,18 @@ export const softwareLd = (plans) => ({
     price: String(p.monthly || 0),
     priceCurrency: 'EUR',
   })),
+});
+
+// Página comercial (sector) vinculada al producto y al sitio, sin duplicar el esquema del producto
+export const webPageLd = ({ name, description, path }) => ({
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name,
+  description,
+  url: absoluteUrl(path),
+  inLanguage: 'es-ES',
+  isPartOf: { '@id': `${SITE_URL}/#website` },
+  about: { '@id': `${SITE_URL}/#software` },
 });
 
 export const breadcrumbLd = (items) => ({

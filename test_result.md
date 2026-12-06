@@ -247,6 +247,12 @@ backend:
     priority: "high"
     needs_retesting: false
     status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ RE-VERIFICADO fix de caché (14/14, /app/slots_cache_test.py): misma URL exacta de slots (sin y con employee_id): hueco H presente → POST /api/public/book 200 → H desaparece en ambas variantes → rebook mismo empleado 409 → borrado de cita vía service role → H reaparece en ambas. Cabecera Cache-Control incluye no-store. Regresión: slots sin service_id 400, slug inexistente 404, cron reminders-24h sin auth 401 y con secret incorrecto 401. Datos de prueba (tenant ZZ, servicio, empleado, citas, clientes) eliminados; verificado que no queda el tenant."
+      - working: true
+        agent: "main"
+        comment: "FIX caché: el testing agent vio que tras reservar, la MISMA URL de slots seguía mostrando el hueco ocupado (caché de datos de Next sobre fetch de supabase-js). Cambios: lib/supabase/server.js createSupabaseAdminClient con global.fetch cache:'no-store'; slots route fetchCache='force-no-store', revalidate=0 y Cache-Control no-store; /book y /manage piden slots con cache:'no-store'. La lógica de huecos/reservas NO cambia."
       - working: "NA"
         agent: "main"
         comment: "?date=YYYY-MM-DD&service_id&employee_id=any|id&days=1..31&exclude=apptId. Returns {timezone, today, days:{date:[{start,label,employeeId}]}, slots}. 15-min step, labels in tenant local time."
@@ -288,6 +294,9 @@ backend:
       - working: true
         agent: "main"
         comment: "CAMBIO DE REGLA (aprobado por el usuario): el 30 % fundador SOLO aplica en pago MENSUAL. En ANUAL el fundador paga el precio anual normal (220 €/440 €, ya equivale a un mes gratis) y su beneficio queda sin usar. Cambios: app/api/billing/checkout (founder_claim solo si interval==='month'), lib/founders.js (pricesFor: year.founder=null; onSubscriptionEvent: si una suscripción fundadora ACTIVA pasa a interval 'year' → beneficio 'finished' con end_reason 'switched_to_annual' + cupón retirado + activity_log 'founder.switched_to_annual'). UI/marketing actualizados. scripts/test-fundadores.mjs actualizado (caso 6 = checkout anual sin cupón y total 44000; 6b = mensual→anual retira cupón y termina): 34/34 PASAN."
+      - working: true
+        agent: "main"
+        comment: "NUEVA REGLA ANUAL (aprobada por el usuario): fundador ANUAL paga el precio anual normal (220/440 €) HOY y queda cubierto 13 meses (12 + 1 gratis): p.ej. paga 1 ene → renueva 1 feb del año siguiente. Implementación: checkout reserva el beneficio también en anual (metadata r360_founder_mode='annual_bonus', SIN cupón); en invoice.paid (billing_reason subscription_create, >0 €) lib/founders.js applyAnnualBonusMonth pone trial_end = fin del periodo pagado + 1 mes (proration none, idempotente con metadata r360_bonus_applied). Estado Stripe 'trialing' durante el periodo (la app lo trata como plan de pago). Si en checkout se cambia de periodicidad con reserva abierta, se expira la sesión anterior y se reserva de nuevo. scripts/test-fundadores.mjs: 40/40 PASAN (6, 6a-6f: checkout anual, cambio anual→mensual, cobro 440 €, renovación a 13 meses, webhook repetido sin duplicar, a 12 meses no cobra y a 13 cobra 440 €)."
 
   - task: "CRM Comercial - API completa para gestión de leads comerciales"
     implemented: true
@@ -375,8 +384,11 @@ frontend:
     file: "app/[sector]/page.js, app/blog/**, app/sitemap.js, app/robots.js, app/not-found.js, app/cookies/page.js, app/*/layout.js, middleware.js, next.config.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
+      - working: true
+        agent: "main"
+        comment: "AUDITORÍA SEO (fases 1-6, solo contenido/metadatos públicos; sin tocar rutas, BD, auth, pagos, reservas ni APIs): afirmaciones corregidas (recordatorio = el día antes, solo Pro/Business; WhatsApp Pro/Business; condiciones fundador), artículos A/B reescritos con intención distinta y capturas reales (bloques 'shot'/'phones'), contenido específico por sector (lib/marketing/sector-extras.js), WebPage JSON-LD con @id, enlaces home→guías, sector→artículos, títulos ≤60, sitemap con lastmod reales, /auth/signup noindex sin canonical, imágenes OG propias (/[sector]/opengraph-image, /blog/[slug]/opengraph-image, /asistente-virtual-reservas-whatsapp/opengraph-image). scripts/seo-check.py: todas 200, 1 H1, JSON-LD válido. next build EXIT 0."
       - working: "NA"
         agent: "main"
         comment: "8 sector pages (dynamicParams=false; other root slugs 404), /blog, /blog/categoria/[slug] (4), /blog/[slug] (10), /cookies, custom 404. sitemap.xml 26 URLs, robots.txt disallows /dashboard /api/ /manage/ auth (except signup). noindex via layouts on auth/dashboard/manage + X-Robots-Tag headers. Canonicals to https://reserva360.es. Middleware matcher now skips marketing routes and '/'. Production build OK (42 pages). Also fixed pre-existing syntax error in components/app/ServicesList.jsx that broke the whole preview."
@@ -393,6 +405,8 @@ metadata:
 test_plan:
   current_focus:
     - "Programa de Usuarios Fundadores (30% x 3 ciclos pagados, 1 por negocio)"
+    - "SEO sector landings, blog, sitemap, robots, 404, noindex"
+    - "Server slots GET /api/public/[slug]/slots"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -1038,3 +1052,13 @@ agent_communication:
 - Suite scripts/test-fundadores.mjs ejecutada: 34/34 PASAN, "Limpieza terminada". Casos 6 (anual sin cupón, total 44000, estado none) y 6b (mensual→anual retira cupón, finished) OK; 5/7/8/15 OK.
 - Sin sesión: POST /api/billing/checkout → 401; GET /api/founders/me → 401.
 - No se modificó founder_program ni código de la app.
+
+# ---- Testing agent: regresión completa (SEO público + fundadores pago anual) ----
+# Suites: fundadores 40/40, CRM 37/37, webhook Meta 24/24, captación 49/54 (5 fallos por entorno/test desactualizado: la app tiene META_* configuradas -> test 17 y "sin credenciales 503" asumen sin credenciales; test 27/reintento esperan HTTP 200 pero el webhook ahora devuelve 500 en errores reintentables (diseño de la auditoría Meta); "Filtro por canal y fechas" derivado). No se detectó regresión en SEO/fundadores.
+# Reservas públicas: slots/book OK, 2ª reserva mismo hueco -> 409. Hallazgo: GET /api/public/{slug}/slots repetido con IDÉNTICA URL tras reservar devuelve datos obsoletos (el hueco reservado sigue apareciendo; con otra URL, p.ej. days=2, sí desaparece) -> posible caché de fetch de Next 14 sobre consultas PostgREST. Código no modificado en esta tanda (pre-existente).
+# /book/{slug-inexistente}: HTTP 200 (soft-404, página cliente) con noindex,follow; no 404 real.
+# Auth OK, SEO/rutas OK (sitemap 31 URLs todas 200, robots OK, 404s OK, OG png OK, seo-check.py: sin problemas), sin sesión 401/401/400 OK. Datos de prueba borrados.
+
+  - agent: testing
+    message: |
+      ✅ Fix de caché de slots verificado (14/14). Misma URL de slots refleja reserva (H desaparece) y cancelación (H reaparece), 409 en doble reserva, Cache-Control no-store presente, regresión 400/404/401/401 OK. Limpieza completa de datos ZZ Regresion. Script: /app/slots_cache_test.py.

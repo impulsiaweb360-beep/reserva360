@@ -43,39 +43,51 @@ export async function POST(request) {
       await a.admin.from('tenants').update({ stripe_customer_id: customerId }).eq('id', t.id);
     }
 
-    // Programa de fundadores: reserva atómica en la BD (solo una solicitud puede ganar).
-    // Solo en pago MENSUAL: en anual el fundador paga el precio anual normal (ya incluye un mes gratis)
-    // y su beneficio fundador queda sin usar.
+    // Programa de fundadores: reserva atómica en la BD (solo una solicitud puede ganar). Un único beneficio por negocio:
+    //  · Mensual: 30 % de descuento en los 3 primeros pagos (cupón).
+    //  · Anual: precio anual normal y 1 mes gratis extra (13 meses cubiertos). Sin cupón: el mes extra se añade
+    //    por webhook al cobrarse la primera factura anual (lib/founders.js → applyAnnualBonusMonth).
     let founder = false;
-    let claim = null;
-    if (interval === 'month') {
+    const claimFounder = async () => {
       const { data, error: claimErr } = await a.admin.rpc('founder_claim', { p_tenant: t.id });
       if (claimErr && !/founder_claim|does not exist|schema cache/i.test(claimErr.message)) throw new Error(claimErr.message);
-      claim = data;
-    }
+      return data;
+    };
+    let claim = await claimFounder();
     if (claim?.reason === 'in_progress') {
-      // Ya hay un pago con descuento en curso: se reutiliza esa misma sesión (no se crea otra)
-      if (claim.session_id) {
-        const prev = await stripe.checkout.sessions.retrieve(claim.session_id).catch(() => null);
-        if (prev?.status === 'open' && prev.url) return NextResponse.json({ url: prev.url, founder: true });
+      // Ya hay un pago fundador en curso: se reutiliza esa sesión si es del mismo plan y periodicidad
+      const prev = claim.session_id ? await stripe.checkout.sessions.retrieve(claim.session_id).catch(() => null) : null;
+      if (prev?.status === 'open' && prev.url && prev.metadata?.plan === plan && prev.metadata?.interval === interval) {
+        return NextResponse.json({ url: prev.url, founder: true });
       }
-      return NextResponse.json({ error: 'Ya tienes un pago en curso. Espera unos segundos y vuelve a intentarlo.' }, { status: 409 });
+      if (prev?.status === 'open') {
+        // El negocio ha cambiado de plan o periodicidad: se anula la sesión anterior y se reserva de nuevo
+        await stripe.checkout.sessions.expire(prev.id).catch(() => {});
+        await a.admin.rpc('founder_release', { p_tenant: t.id, p_session: prev.id });
+        claim = await claimFounder();
+      }
+      if (claim?.reason === 'in_progress') {
+        return NextResponse.json({ error: 'Ya tienes un pago en curso. Espera unos segundos y vuelve a intentarlo.' }, { status: 409 });
+      }
     }
     if (claim?.ok) founder = true;
+    const founderMeta = founder ? { r360_founder: '1', r360_founder_mode: interval === 'year' ? 'annual_bonus' : 'monthly_discount' } : {};
 
     const params = {
       mode: 'subscription',
       customer: customerId,
       line_items: [{ price: priceId, quantity: 1 }],
-      subscription_data: { metadata: { tenant_id: t.id, ...(founder ? { r360_founder: '1' } : {}) } },
-      metadata: { r360_kind: 'subscription', tenant_id: t.id, plan, interval, ...(founder ? { r360_founder: '1' } : {}) },
+      subscription_data: { metadata: { tenant_id: t.id, ...founderMeta } },
+      metadata: { r360_kind: 'subscription', tenant_id: t.id, plan, interval, ...founderMeta },
       locale: 'es',
       success_url: `${base}/dashboard?billing=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}/dashboard?billing=cancelled`,
     };
     if (founder) {
-      // 30 % fundador (no se combina con otros códigos). La sesión caduca antes que la reserva (40 min)
-      params.discounts = [{ coupon: await ensureFounderCoupon(stripe) }];
+      // Mensual: cupón del 30 % (no se combina con otros códigos). Anual: sin cupón (mes gratis extra por webhook).
+      if (interval === 'month') params.discounts = [{ coupon: await ensureFounderCoupon(stripe) }];
+      else params.custom_text = { submit: { message: 'Precio fundador: pagas 12 meses y tienes 13 (1 mes gratis). La primera renovación será un mes más tarde.' } };
+      // La sesión caduca antes que la reserva (40 min)
       params.expires_at = Math.floor(Date.now() / 1000) + 31 * 60;
     } else {
       params.allow_promotion_codes = true;

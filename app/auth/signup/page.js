@@ -11,11 +11,13 @@ import { pageMetadata } from '@/lib/site';
 export const metadata = {
   ...pageMetadata({
     title: 'Crear cuenta gratis | Reserva360',
-    description: 'Crea tu cuenta de Reserva360 gratis y sin tarjeta: página de reservas online, agenda por profesional y recordatorios automáticos.',
+    description: 'Crea tu cuenta de Reserva360 gratis y sin tarjeta: página de reservas online, agenda por profesional y confirmaciones automáticas.',
     path: '/auth/signup',
   }),
   // Oculta de Google por decisión del usuario (poco contenido); los enlaces siguen rastreándose
   robots: { index: false, follow: true },
+  // Con noindex no se declara canonical (evita señales contradictorias). La página sigue accesible para registrarse.
+  alternates: { canonical: null },
 };
 
 export default function SignupPage() {

@@ -8,6 +8,7 @@ import { PrimaryCta, CtaNote } from '@/components/marketing/CtaButtons';
 import JsonLd, { breadcrumbLd } from '@/components/marketing/JsonLd';
 import { POSTS, getPost, getCategory } from '@/lib/marketing/blog';
 import { getSector } from '@/lib/marketing/sectors';
+import { BrowserShot, PhoneShot } from '@/components/marketing/Screenshot';
 import { pageMetadata, absoluteUrl, SITE_NAME } from '@/lib/site';
 
 export const dynamicParams = false;
@@ -21,6 +22,7 @@ export function generateMetadata({ params }) {
     title: p.seoTitle || `${p.title} | Reserva360`,
     description: p.seoDescription || p.description,
     path: `/blog/${p.slug}`,
+    image: `/blog/${p.slug}/opengraph-image`,
     type: 'article',
     publishedTime: p.date,
     ...(p.updated ? { modifiedTime: p.updated } : {}),
@@ -41,6 +43,16 @@ function Block({ b }) {
   const [type, v] = b;
   if (type === 'h2') return <h2 id={b[2]} className="mt-10 scroll-mt-24 text-2xl font-bold tracking-tight">{v}</h2>;
   if (type === 'h3') return <h3 className="mt-6 text-lg font-semibold">{v}</h3>;
+  // Capturas REALES de Reserva360 (public/screenshots): ['shot', nombre, alt, pie] y ['phones', [[nombre, alt], ...], pie]
+  if (type === 'shot') return <div className="mt-6"><BrowserShot name={v} alt={b[2]} caption={b[3]} /></div>;
+  if (type === 'phones') {
+    return (
+      <figure className="mt-6">
+        <div className="mx-auto grid max-w-md grid-cols-2 gap-4">{v.map(([n, alt]) => <PhoneShot key={n} name={n} alt={alt} />)}</div>
+        {b[2] && <figcaption className="mt-3 text-center text-sm text-slate-500">{b[2]}</figcaption>}
+      </figure>
+    );
+  }
   if (type === 'p') return <p className="mt-4 leading-relaxed text-slate-700"><Inline v={v} /></p>;
   if (type === 'ul') return <ul className="mt-4 list-disc space-y-2 pl-6 text-slate-700">{v.map((x, i) => <li key={i}><Inline v={x} /></li>)}</ul>;
   if (type === 'ol') return <ol className="mt-4 list-decimal space-y-2 pl-6 text-slate-700">{v.map((x, i) => <li key={i}><Inline v={x} /></li>)}</ol>;
@@ -100,7 +112,7 @@ export default function PostPage({ params }) {
     mainEntityOfPage: absoluteUrl(`/blog/${p.slug}`),
     author: { '@type': 'Organization', name: SITE_NAME, url: absoluteUrl('/') },
     publisher: { '@type': 'Organization', name: SITE_NAME, logo: { '@type': 'ImageObject', url: absoluteUrl('/brand/logo-reserva360-96.png') } },
-    image: absoluteUrl('/og/reserva360-og.png'),
+    image: absoluteUrl(`/blog/${p.slug}/opengraph-image`),
   };
 
   return (
