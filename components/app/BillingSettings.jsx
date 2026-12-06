@@ -102,7 +102,7 @@ export default function BillingSettings() {
           {founderOn && (
             <div className="flex items-start gap-2 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900" data-testid="billing-founder-banner">
               <Award className="mt-0.5 h-4 w-4 shrink-0" />
-              <span><b>Precio de fundador:</b> {FOUNDER_DISCOUNT} % de descuento en tus {FOUNDER_CYCLES} primeros pagos mensuales (o en el primer año si eliges anual). Después, precio normal.</span>
+              <span><b>Precio de fundador:</b> {FOUNDER_DISCOUNT} % de descuento en tus {FOUNDER_CYCLES} primeros pagos mensuales. Después, precio normal. En pago anual pagas el precio anual normal, que ya incluye un mes gratis.</span>
             </div>
           )}
           {f?.status === 'active' && paid && (
@@ -154,7 +154,8 @@ export default function BillingSettings() {
             {PLANS.map((p) => {
               const isCurrent = p.id === current && (p.key === 'free' ? !paid : paid || s.onTrial || s.launchFreeMode);
               const price = interval === 'year' ? p.yearly : p.monthly;
-              const fPrice = founderOn && p.key !== 'free' ? founderPrice(price) : null;
+              // El precio fundador solo existe en pago mensual (en anual: precio normal, con un mes gratis incluido)
+              const fPrice = founderOn && p.key !== 'free' && interval === 'month' ? founderPrice(price) : null;
               return (
                 <div key={p.id} data-testid={`plan-card-${p.key}`}
                   className={`relative flex flex-col rounded-xl border p-5 ${p.popular ? 'border-indigo-500 ring-1 ring-indigo-500' : ''}`}>

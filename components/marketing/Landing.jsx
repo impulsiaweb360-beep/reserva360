@@ -44,7 +44,7 @@ const STEPS = [
 
 const FAQS = [
   { q: '¿Qué es Reserva360?', a: 'Es un software de gestión de citas y reservas online para negocios que trabajan con cita previa. Reúne en una sola plataforma la agenda, la página de reservas, los clientes, los empleados y los recordatorios.' },
-  { q: '¿Cuánto cuesta?', a: `Durante la fase de lanzamiento es gratis. Cuando abramos oficialmente, quienes se hayan registrado antes tendrán un ${EARLY_ACCESS.discount} de descuento durante ${EARLY_ACCESS.months} meses. Hay un plan Free (1 profesional, hasta 50 reservas al mes), Pro (19,99 €/mes) y Business (39,99 €/mes).` },
+  { q: '¿Cuánto cuesta?', a: `Durante la fase de lanzamiento es gratis. Cuando abramos oficialmente, quienes se hayan registrado antes tendrán un ${EARLY_ACCESS.discount} de descuento durante sus ${EARLY_ACCESS.months} primeros meses con pago mensual, o un mes gratis si pagan en anual. Hay un plan Free (1 profesional, hasta 50 reservas al mes), Pro (19,99 €/mes) y Business (39,99 €/mes).` },
   { q: '¿Necesito tarjeta para registrarme?', a: 'No. Creas tu cuenta con tu email y empiezas a usarlo.' },
   { q: '¿Mis clientes tienen que descargar una aplicación?', a: 'No. Reservan desde el navegador del móvil o del ordenador con tu enlace, sin crear cuenta.' },
   { q: '¿Puedo gestionar a varios empleados?', a: 'Sí. Cada profesional tiene su horario, sus días libres y sus vacaciones. El plan Pro admite hasta 3 profesionales y el Business hasta 10.' },
@@ -286,7 +286,7 @@ export default function Landing() {
               <h2 id="precios-titulo" className="text-3xl font-bold tracking-tight md:text-4xl">Precios claros, sin permanencia</h2>
               <p className="mt-3 text-slate-600">
                 Ahora, durante el lanzamiento, es <strong>gratis</strong>. Si te registras antes de la apertura oficial, tendrás un{' '}
-                <strong>{EARLY_ACCESS.discount} de descuento durante {EARLY_ACCESS.months} meses</strong> sobre estos precios.
+                <strong>{EARLY_ACCESS.discount} de descuento durante {EARLY_ACCESS.months} meses</strong> con pago mensual, o <strong>un mes gratis</strong> si pagas en anual.
               </p>
             </div>
             <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-3">

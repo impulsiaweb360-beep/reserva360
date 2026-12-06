@@ -9,7 +9,7 @@ export function EarlyAccessStrip() {
       <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2 py-0.5 font-semibold text-emerald-300">
         <Rocket className="h-3.5 w-3.5" aria-hidden="true" /> {EARLY_ACCESS.badge}
       </span>
-      Regístrate ahora: gratis hasta el lanzamiento oficial y {EARLY_ACCESS.discount} de descuento tus {EARLY_ACCESS.months} primeros meses.
+      Regístrate ahora: gratis hasta el lanzamiento oficial y {EARLY_ACCESS.discount} de descuento tus {EARLY_ACCESS.months} primeros meses ({EARLY_ACCESS.annualNote}).
     </div>
   );
 }
@@ -39,7 +39,7 @@ export function EarlyAccessCard({ location = 'early-access' }) {
           </li>
           <li className="flex gap-3 rounded-2xl bg-white/10 p-4">
             <BadgePercent className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" />
-            <div><p className="font-semibold">{EARLY_ACCESS.discount} de descuento {EARLY_ACCESS.months} meses</p><p className="text-sm text-indigo-100">Desde la apertura oficial, en el plan que elijas.</p></div>
+            <div><p className="font-semibold">{EARLY_ACCESS.discount} de descuento {EARLY_ACCESS.months} meses</p><p className="text-sm text-indigo-100">Desde la apertura oficial, en pago mensual. En pago anual, 1 mes gratis.</p></div>
           </li>
         </ul>
       </div>

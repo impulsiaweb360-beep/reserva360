@@ -34,6 +34,7 @@ const ACTION_LABELS = {
   'founder.cycle_paid': 'Ciclo pagado contabilizado',
   'founder.plan_changed': 'Cambio de plan durante la promoción',
   'founder.cancelled': 'Cancelado durante la promoción (descuento perdido)',
+  'founder.switched_to_annual': 'Pasó a pago anual (descuento fundador terminado)',
   'founder.frozen': 'Elegibilidad congelada en el lanzamiento',
   'founder.discount_stripped': 'Descuento retirado de una suscripción no autorizada',
   'founder.admin_set_eligible': 'Admin: marcado como elegible',

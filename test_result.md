@@ -277,7 +277,7 @@ backend:
     file: "public/migration-fundadores.sql, lib/founders.js, lib/founders-admin.js, app/api/founders/me, app/api/admin/founders/**, app/api/cron/founders, app/api/billing/checkout|verify|status, app/api/stripe/webhook, lib/billing-server.js, lib/plans.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: true
         agent: "main"
@@ -285,6 +285,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ VERIFICADO (21/21 tests passed): Comprehensive independent testing of Founders Program backend completed. (1) Unauthenticated access: All endpoints (GET /api/founders/me, GET/PUT /api/admin/founders, POST /api/admin/founders/[tenantId]) correctly return 401 without session ✓ (2) Cron endpoint authentication: POST /api/cron/founders returns 401 without auth, 202 with Bearer WEBHOOK_CRON_SECRET, 202 with ?secret=CRON_SECRET, 401 with wrong secret ✓ (3) Super admin access: GET /api/admin/founders returns 200 with correct structure (program with launch_at/status/frozen_at, rows array with tenantId/name/status/requirements/cyclesUsed/totalCycles, audit array) ✓ GET /api/admin/founders/[tenantId] returns 200 with benefit/status/cycles/history ✓ PUT /api/admin/founders with empty body returns 200 ok ✓ PUT with invalid status returns 400 ✓ POST with invalid action returns 400 ✓ (4) RLS security: Direct UPDATE to founder_benefits blocked by RLS (403) ✓ rpc('founder_claim') with anon key returns permission error (403) ✓ (5) Stripe webhook: POST /api/stripe/webhook with invalid signature returns 400 ✓ (6) Regression: GET /api/billing/status without session returns 401 ✓ GET /book/[slug] returns 200 ✓ GET /api/public/[slug]/slots without service_id returns 400 ✓ All authentication, authorization, RLS policies, and response formats working correctly. NO CRITICAL ISSUES FOUND."
+      - working: true
+        agent: "main"
+        comment: "CAMBIO DE REGLA (aprobado por el usuario): el 30 % fundador SOLO aplica en pago MENSUAL. En ANUAL el fundador paga el precio anual normal (220 €/440 €, ya equivale a un mes gratis) y su beneficio queda sin usar. Cambios: app/api/billing/checkout (founder_claim solo si interval==='month'), lib/founders.js (pricesFor: year.founder=null; onSubscriptionEvent: si una suscripción fundadora ACTIVA pasa a interval 'year' → beneficio 'finished' con end_reason 'switched_to_annual' + cupón retirado + activity_log 'founder.switched_to_annual'). UI/marketing actualizados. scripts/test-fundadores.mjs actualizado (caso 6 = checkout anual sin cupón y total 44000; 6b = mensual→anual retira cupón y termina): 34/34 PASAN."
 
   - task: "CRM Comercial - API completa para gestión de leads comerciales"
     implemented: true
@@ -389,7 +392,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Auditoría webhook Meta Lead Ads (logs, pruebas, idempotencia, errores)"
+    - "Programa de Usuarios Fundadores (30% x 3 ciclos pagados, 1 por negocio)"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -1030,3 +1033,8 @@ agent_communication:
       NO SE ENCONTRARON PROBLEMAS CRÍTICOS EN EL WEBHOOK. Webhook funcionando correctamente según su diseño.
 
 
+
+## Testing agent (backend) - Fundadores cambio de regla (solo mensual)
+- Suite scripts/test-fundadores.mjs ejecutada: 34/34 PASAN, "Limpieza terminada". Casos 6 (anual sin cupón, total 44000, estado none) y 6b (mensual→anual retira cupón, finished) OK; 5/7/8/15 OK.
+- Sin sesión: POST /api/billing/checkout → 401; GET /api/founders/me → 401.
+- No se modificó founder_program ni código de la app.

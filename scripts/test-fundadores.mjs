@@ -95,6 +95,11 @@ async function advanceTo(ctx, t) {
 async function advance(ctx, days) {
   await advanceTo(ctx, ctx.t + days * 86400);
   await advanceTo(ctx, ctx.t + 86400);
+  // Si Stripe deja el borrador de renovación sin cobrar en el reloj de prueba, se cobra explícitamente (igual que el cobro automático)
+  for (const d of (await stripe.invoices.list({ subscription: ctx.sub.id, status: 'draft', limit: 10 })).data) {
+    await stripe.invoices.finalizeInvoice(d.id).catch(() => {});
+    await stripe.invoices.pay(d.id).catch(() => {});
+  }
 }
 const paidInvoices = async (subId) => (await stripe.invoices.list({ subscription: subId, status: 'paid', limit: 20 })).data.reverse();
 async function deliverNewPaidInvoices(ctx, seen) {
@@ -205,14 +210,31 @@ async function main() {
   ok('   El 4.º cobro va a precio normal (19,99 €)', last.amount_paid === 1999 && (await benefit(A.id)).cycles_used === 3, `pagado=${last.amount_paid}`);
 
   // ---------- 6, 10, 11: Business anual, 2 cuentas, varios empleados ----------
+  // Regla vigente: en pago ANUAL no hay descuento fundador (el precio anual ya incluye un mes gratis)
+  const ckE = await cookieFor(uE);
+  const coE = await api('/api/billing/checkout', { method: 'POST', cookie: ckE.cookie, body: { plan: 'business', interval: 'year' } });
+  const eSessId = coE.json.url?.match(/cs_test_[A-Za-z0-9]+/)?.[0];
+  const eSess = eSessId ? await stripe.checkout.sessions.retrieve(eSessId) : null;
+  const bE0 = await benefit(E.id);
+  ok('6. Elegible contrata Business ANUAL → sin cupón fundador, precio anual normal y beneficio sin usar',
+    coE.json.founder === false && eSess && !(eSess.discounts || []).some((d) => (d.coupon?.id || d.coupon) === 'r360_fundador_30') && eSess.amount_total === 44000 && bE0.benefit_status === 'none',
+    `founder=${coE.json.founder} total=${eSess?.amount_total} estado=${bE0?.benefit_status}`);
+  if (eSessId) await stripe.checkout.sessions.expire(eSessId).catch(() => {});
+
+  // Defensivo: una suscripción fundadora mensual que pasa a anual pierde el cupón
   await rpc('founder_claim', { p_tenant: E.id });
-  const e = await stripeSub(E.id, prices.business_year);
+  const e = await stripeSub(E.id, prices.business_month);
   await sendEvent('customer.subscription.created', e.sub);
-  await deliverNewPaidInvoices(e, new Set());
-  const bE = await benefit(E.id);
-  const eInv = (await paidInvoices(e.sub.id))[0];
+  const seenE = new Set();
+  await deliverNewPaidInvoices(e, seenE);
+  const eToYear = await stripe.subscriptions.update(e.sub.id, { items: [{ id: e.sub.items.data[0].id, price: prices.business_year }] });
+  await sendEvent('customer.subscription.updated', eToYear);
+  await deliverNewPaidInvoices(e, seenE);
   const eS = await stripe.subscriptions.retrieve(e.sub.id);
-  ok('6. Elegible contrata Business (anual) → 30 % el primer año (308 €), ciclos completos', bE.benefit_status === 'finished' && bE.cycles_used === 3 && eInv.amount_paid === 30800 && (eS.discounts || []).length === 0, `pagado=${eInv.amount_paid}`);
+  const bE = await benefit(E.id);
+  ok('6b. Fundador mensual que pasa a anual → se retira el cupón y el beneficio termina',
+    (eS.discounts || []).length === 0 && bE.benefit_status === 'finished' && bE.end_reason === 'switched_to_annual' && Boolean(bE.discount_removed_at),
+    `estado=${bE.benefit_status} ciclos=${bE.cycles_used} descuentos=${(eS.discounts || []).length}`);
   const { count: rowsE } = await sb.from('founder_benefits').select('id', { count: 'exact', head: true }).eq('tenant_id', E.id);
   const ckE2 = await cookieFor(uE2);
   const meE2 = await api('/api/founders/me', { cookie: ckE2.cookie });

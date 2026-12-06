@@ -43,10 +43,16 @@ export async function POST(request) {
       await a.admin.from('tenants').update({ stripe_customer_id: customerId }).eq('id', t.id);
     }
 
-    // Programa de fundadores: reserva atómica en la BD (solo una solicitud puede ganar)
+    // Programa de fundadores: reserva atómica en la BD (solo una solicitud puede ganar).
+    // Solo en pago MENSUAL: en anual el fundador paga el precio anual normal (ya incluye un mes gratis)
+    // y su beneficio fundador queda sin usar.
     let founder = false;
-    const { data: claim, error: claimErr } = await a.admin.rpc('founder_claim', { p_tenant: t.id });
-    if (claimErr && !/founder_claim|does not exist|schema cache/i.test(claimErr.message)) throw new Error(claimErr.message);
+    let claim = null;
+    if (interval === 'month') {
+      const { data, error: claimErr } = await a.admin.rpc('founder_claim', { p_tenant: t.id });
+      if (claimErr && !/founder_claim|does not exist|schema cache/i.test(claimErr.message)) throw new Error(claimErr.message);
+      claim = data;
+    }
     if (claim?.reason === 'in_progress') {
       // Ya hay un pago con descuento en curso: se reutiliza esa misma sesión (no se crea otra)
       if (claim.session_id) {

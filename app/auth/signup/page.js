@@ -14,7 +14,8 @@ export const metadata = {
     description: 'Crea tu cuenta de Reserva360 gratis y sin tarjeta: página de reservas online, agenda por profesional y recordatorios automáticos.',
     path: '/auth/signup',
   }),
-  robots: { index: true, follow: true },
+  // Oculta de Google por decisión del usuario (poco contenido); los enlaces siguen rastreándose
+  robots: { index: false, follow: true },
 };
 
 export default function SignupPage() {

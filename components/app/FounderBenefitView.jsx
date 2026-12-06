@@ -78,7 +78,7 @@ export default function FounderBenefitView({ onNavigate }) {
           </div>
           <div className="mt-5 flex flex-wrap items-end gap-x-6 gap-y-2">
             <div><span className="text-5xl font-extrabold" data-testid="founder-percent">{f.discountPercent} %</span> <span className="text-indigo-100">de descuento</span></div>
-            <div className="text-sm text-indigo-100">durante <b className="text-white">{f.totalCycles} ciclos de facturación pagados</b> en Pro o Business (en pago anual, el primer año)</div>
+            <div className="text-sm text-indigo-100">durante <b className="text-white">{f.totalCycles} ciclos de facturación pagados</b> en Pro o Business con pago mensual (en anual, el precio ya incluye un mes gratis)</div>
           </div>
         </div>
 
@@ -92,13 +92,13 @@ export default function FounderBenefitView({ onNavigate }) {
           {f.status === 'eligible' && !launched && (
             <Message tone="ok" icon={CheckCircle2}>
               <b>¡Ya cumples todos los requisitos!</b> Tu beneficio quedará confirmado en el lanzamiento ({launchTxt}). Mantén tu configuración hasta entonces.
-              El descuento se aplicará automáticamente la primera vez que contrates Pro o Business.
+              El descuento se aplicará automáticamente la primera vez que contrates Pro o Business con pago mensual.
             </Message>
           )}
           {f.status === 'eligible' && launched && (
             <Message tone="ok" icon={Sparkles}>
               <b>Eres usuario fundador.</b> {f.program.status === 'active'
-                ? 'Al contratar Pro o Business por primera vez se aplicará automáticamente el descuento. Verás el precio final antes de pagar.'
+                ? 'Al contratar Pro o Business con pago mensual por primera vez se aplicará automáticamente el descuento. Verás el precio final antes de pagar.'
                 : 'El programa está cerrado temporalmente: de momento no se pueden activar nuevos descuentos.'}
               {f.benefitStatus === 'reserved' && <div className="mt-1">Tienes un pago en curso con el descuento aplicado.</div>}
             </Message>
@@ -123,6 +123,7 @@ export default function FounderBenefitView({ onNavigate }) {
             <Message tone="muted" icon={Lock}>
               {f.endReason === 'completed' && <>Ya disfrutaste de tus {f.totalCycles} ciclos con descuento. </>}
               {f.endReason === 'subscription_cancelled' && <>Cancelaste la suscripción durante la promoción. </>}
+              {f.endReason === 'switched_to_annual' && <>Pasaste a pago anual: el descuento fundador es solo para pago mensual. </>}
               {f.endReason === 'revoked_by_admin' && <>El beneficio fue retirado por la administración. </>}
               <b>El beneficio fundador ya se utilizó y no puede volver a usarse.</b>
             </Message>
@@ -198,7 +199,7 @@ export default function FounderBenefitView({ onNavigate }) {
                 {['pro', 'business'].flatMap((k) => ['month', 'year'].map((iv) => (
                   <tr key={`${k}-${iv}`}>
                     <td className="py-2 font-medium">{f.prices[k].name} {iv === 'year' ? 'anual' : 'mensual'}</td>
-                    <td className="py-2 font-semibold text-indigo-700">{eur(f.prices[k][iv].founder)}{iv === 'year' ? ' el 1.er año' : '/mes × 3 pagos'}</td>
+                    <td className="py-2 font-semibold text-indigo-700">{iv === 'year' || f.prices[k][iv].founder == null ? <span className="font-normal text-slate-600">1 mes gratis ya incluido</span> : `${eur(f.prices[k][iv].founder)}/mes × 3 pagos`}</td>
                     <td className="py-2 text-slate-600">{eur(f.prices[k][iv].normal)}{iv === 'year' ? '/año' : '/mes'}</td>
                   </tr>
                 )))}
