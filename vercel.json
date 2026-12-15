@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/capture-retry",
       "schedule": "30 9 * * *"
+    },
+    {
+      "path": "/api/cron/partners",
+      "schedule": "0 6 * * *"
     }
   ]
 }

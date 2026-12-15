@@ -10,6 +10,11 @@ export default async function DashboardPage() {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/auth/login?next=/dashboard');
+  if (user.user_metadata?.role === 'partner') {
+    const { createSupabaseAdminClient } = await import('@/lib/supabase/server');
+    const { data: prof } = await createSupabaseAdminClient().from('profiles').select('role').eq('id', user.id).maybeSingle();
+    if (prof?.role === 'partner') redirect('/partners/panel');
+  }
 
   const result = await bootstrapUser();
   if (result.error) {

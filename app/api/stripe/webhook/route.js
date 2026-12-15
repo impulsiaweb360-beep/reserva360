@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { handlePartnerStripeEvent } from '@/lib/partners/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { getStripe } from '@/lib/stripe';
 import {
@@ -89,5 +90,8 @@ export async function POST(request) {
     await supabase.from('stripe_events').delete().eq('id', event.id); // permitir reintento
     return NextResponse.json({ error: 'processing failed' }, { status: 500 });
   }
+  // Reserva360 Partners: comisiones SOLO desde este evento verificado por firma. Aislado: un error aquí
+  // no afecta al webhook (queda registrado como 'failed' y la conciliación diaria lo recupera).
+  try { await handlePartnerStripeEvent(supabase, stripe, event); } catch (e) { console.error('[partners webhook]', e?.message); }
   return NextResponse.json({ received: true });
 }

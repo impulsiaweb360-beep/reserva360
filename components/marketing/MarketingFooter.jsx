@@ -37,6 +37,7 @@ export default function MarketingFooter() {
             <li><Link href="/#precios" className="hover:text-indigo-700">Precios</Link></li>
             <li><Link href="/#faq" className="hover:text-indigo-700">Preguntas frecuentes</Link></li>
             <li><Link href="/demo" className="hover:text-indigo-700">Solicitar una demo</Link></li>
+            <li><Link href="/partners" className="hover:text-indigo-700">Programa de partners</Link></li>
             <li><Link href="/contacto" className="hover:text-indigo-700">Contacto</Link></li>
             <li><Link href={SIGNUP_PATH} className="hover:text-indigo-700">Crear cuenta</Link></li>
             <li><Link href={LOGIN_PATH} className="hover:text-indigo-700">Iniciar sesión</Link></li>

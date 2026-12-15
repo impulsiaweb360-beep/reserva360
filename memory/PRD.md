@@ -38,3 +38,10 @@ SaaS multi-tenant de reservas (Next.js 14 + Supabase + Stripe + Resend + YCloud 
 - Super Admin → Growth Engine → Captación: Resumen (métricas con filtros), Canales (web/Facebook/Instagram, toggles, prueba, conexión Meta, datos legales), Eventos, Revisión.
 - Pruebas: scripts/test-captacion.mjs 54/54; testing agent 15/15.
 - Pendiente: credenciales de Meta + app en modo desarrollo; completar NIF/dirección en datos legales; si se aloja en Vercel, copiar allí las variables de entorno y crear el cron de reintentos.
+
+## Reserva360 Partners (dic 2026)
+- Programa de afiliados: 20 % recurrente durante 12 mensualidades válidas por cliente (anual = 12), base neta sin IVA tras descuentos/devoluciones; retención 30 días; cobro mínimo 50 €; atribución último clic 90 días.
+- SQL: public/migration-partners.sql (ejecutado). Incluye la corrección de seguridad de handle_new_user (ya no se puede asignar super_admin desde los metadatos del registro) y el rol 'partner'.
+- Comisiones SOLO desde webhook Stripe firmado (bloque aislado en app/api/stripe/webhook) y conciliación diaria /api/cron/partners (vercel.json 06:00 UTC). Idempotencia: source_key 'inv:<invoice>' / 'refund:<charge>:<total>'.
+- Público: /partners (solicitud + login). Panel: /partners/panel. Super Admin: Growth Engine → Partners.
+- Pruebas: scripts/test-partners.mjs (97/98; el fallo es el envío del email de confirmación de Supabase a example.com).

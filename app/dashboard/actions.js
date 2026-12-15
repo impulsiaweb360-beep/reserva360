@@ -129,6 +129,14 @@ export async function bootstrapUser() {
     await admin.from('profiles').update({ tenant_id: newTenant.id }).eq('id', user.id);
     profile.tenant_id = newTenant.id;
 
+    // Reserva360 Partners: atribución del negocio a su partner (una sola vez; nunca bloquea el alta)
+    try {
+      const { cookies: getCookies } = await import('next/headers');
+      const { attributeTenant, REF_COOKIE } = await import('@/lib/partners/server');
+      const jar = await getCookies();
+      await attributeTenant(admin, { user, tenant: newTenant, cookieRef: jar.get(REF_COOKIE)?.value || null });
+    } catch (e) { console.error('[partners] alta', e?.message); }
+
     // Notificar al super-admin del nuevo negocio (no bloqueante)
     await notifyNewTenant({
       tenant: newTenant,

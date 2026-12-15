@@ -1,6 +1,8 @@
 import './globals.css';
 import { Toaster } from '@/components/ui/sonner';
 import ConsentManager from '@/components/marketing/ConsentManager';
+import PartnerRefTracker from '@/components/marketing/PartnerRefTracker';
+import { Suspense } from 'react';
 import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE } from '@/lib/site';
 
 const TITLE = 'Software de gestión de citas y reservas online | Reserva360';
@@ -43,6 +45,7 @@ export default function RootLayout({ children }) {
         </a>
         {children}
         <ConsentManager />
+        <Suspense fallback={null}><PartnerRefTracker /></Suspense>
         <Toaster position="top-right" richColors />
       </body>
     </html>

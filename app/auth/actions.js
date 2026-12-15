@@ -35,7 +35,17 @@ export async function signupAction(formData) {
     password,
     options: {
       emailRedirectTo: `${origin}/auth/callback?next=/dashboard`,
-      data: { first_name: firstName, last_name: lastName, business_name: businessName, role: 'tenant_admin' },
+      data: {
+        first_name: firstName, last_name: lastName, business_name: businessName, role: 'tenant_admin',
+        // Reserva360 Partners: id de atribución registrado en servidor (formulario o cookie con consentimiento)
+        ...(await (async () => {
+          const fromForm = String(formData.get('r360_ref') || '');
+          const { cookies: getCookies } = await import('next/headers');
+          const fromCookie = (await getCookies()).get('r360_ref')?.value || '';
+          const ref = [fromForm, fromCookie].find((v) => /^[0-9a-f-]{36}$/i.test(v));
+          return ref ? { r360_ref: ref } : {};
+        })()),
+      },
     },
   });
   if (error) return { error: error.message };

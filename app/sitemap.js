@@ -31,6 +31,7 @@ export default function sitemap() {
     })),
     ...POSTS.map((p) => ({ url: `${SITE_URL}/blog/${p.slug}`, lastModified: postDate(p), changeFrequency: 'monthly', priority: 0.6 })),
     { url: `${SITE_URL}/asistente-virtual-reservas-whatsapp`, lastModified: PAGE_UPDATED.whatsapp, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${SITE_URL}/partners`, lastModified: '2026-12-15', changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/contacto`, lastModified: PAGE_UPDATED.contacto, changeFrequency: 'yearly', priority: 0.6 },
     { url: `${SITE_URL}/demo`, lastModified: PAGE_UPDATED.demo, changeFrequency: 'yearly', priority: 0.7 },
     { url: `${SITE_URL}/privacidad`, lastModified: PAGE_UPDATED.privacidad, changeFrequency: 'yearly', priority: 0.2 },

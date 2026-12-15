@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import AuthForm from '../auth-form';
+import { PartnerRefField } from '@/components/marketing/PartnerRefTracker';
 
 import { pageMetadata } from '@/lib/site';
 
@@ -34,6 +35,7 @@ export default function SignupPage() {
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Crear cuenta</h1>
             <p className="mt-1 text-sm text-slate-500">Empieza a gestionar tus reservas en minutos</p>
             <AuthForm action={signupAction} className="mt-6 space-y-4">
+              <PartnerRefField />
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label htmlFor="first_name">Nombre</Label>

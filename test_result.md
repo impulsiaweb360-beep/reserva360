@@ -16,6 +16,17 @@
 # 
 ## user_problem_statement: {problem_statement}
 ## backend:
+  - task: "Reserva360 Partners (programa de afiliados) + corrección rol en handle_new_user"
+    implemented: true
+    working: "NA"
+    file: "lib/partners/server.js, app/api/partners/[...path]/route.js, app/api/admin/partners/[...path]/route.js, app/api/cron/partners/route.js, public/migration-partners.sql, app/api/stripe/webhook/route.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Módulo nuevo. SQL ya ejecutado por el usuario. Comisiones SOLO desde webhook Stripe firmado (bloque aislado handlePartnerStripeEvent tras el procesamiento normal; tabla partner_stripe_events) o conciliación (reconcile). RPCs atómicas partner_record_invoice (idempotente por 'inv:<id>', bloqueo FOR UPDATE, meses por referido: mensual=1, anual=12), partner_record_refund (reverso proporcional idempotente), partner_approve_due (retención 30 días), partner_request_payout (mín 50 €, una solicitud abierta por partner). Atribución: POST /api/partners/track crea partner_attributions; el id viaja en user_metadata.r360_ref del registro (app/auth/actions.js) o cookie r360_ref (solo con consentimiento); attributeTenant al crear el negocio (app/dashboard/actions.js), único por tenant, antiautorreferido."
   - task: "Auditoría webhook Meta Lead Ads (logs, pruebas, idempotencia, errores)"
     implemented: true
     working: true
@@ -63,6 +74,7 @@
 ##
 ## test_plan:
 ##   current_focus:
+    - "Reserva360 Partners (programa de afiliados) + corrección rol en handle_new_user"
 ##     - "Task name 1"
 ##     - "Task name 2"
 ##   stuck_tasks:
@@ -1071,3 +1083,25 @@ agent_communication:
 - public.plans plan_business price=29.99, features incluye "Profesionales ilimitados".
 - GET / 200: contiene "29,99", sin "39,99" ni "30 %". Blog: contiene "29,99 €/mes", sin "10 profesionales". POST /api/billing/checkout sin sesión → 401.
 - No se tocaron datos reales ni código; trigger SQL no probado (según petición).
+
+## Testing agent (backend) - Reserva360 Partners (módulo completo)
+- Script: /app/scripts/test-partners.mjs → 95/97 (los 2 "fallos": 2a = entorno, 10e = bug real). Fundadores 40/40. Datos de prueba limpiados (partners/tenants/profiles/auth users/clocks/customers/platform_settings = 0 restos; partner_settings intactos; solo quedan filas de partner_audit_logs).
+- Compilar: hay que aliasar next/server y next/headers (shims) porque `--external:next/*` falla en ESM (next/server sin extensión) y bundlear next rompe (__dirname + top-level await). Shims en /tmp/shims.
+- OK: 1 seguridad registro (super_admin→tenant_admin, partner→partner); 2b/2c validación 400/409; 3 login (200+cookie, tenant_admin 403, mala pass 401); 4 pendiente (me 200, summary/commissions/payouts 403); 5 admin (approve→código ^[A-Z0-9]{4,16}$, reject sin motivo 400, partner/tenant 403, sin sesión 401, aislamiento A/B); 6 track (cookie httpOnly solo con consent, ok:false código inexistente), attributeTenant (snapshot 20/12, no reasigna, autorreferido bloqueado por id y por email, source cookie); 7 comisión real (inv:<id>, base 1999, 400, pending, hold=30d, processed, idempotente por evento y por factura); 8 12.ª completed y 13.ª months_exhausted; 9 payment_failed / 0 € / no-paid sin comisión; 10 parcial -100, repetido sin duplicar, total reversos -400; 11 subscription.deleted→cancelled; 12 custom_terms 25/6 solo nuevos, apply_to_existing + audit; 13 retirada (400 missing, 200, 409, approve/paid, partner_payouts, comisiones paid, <50€ 409); 14 cron (401 sin auth, 200 con CRON_SECRET y WEBHOOK_CRON_SECRET, aprueba vencidas); 15 export CSV (7 tipos) y páginas 200; 16 webhook 200 y firma inválida 400; creatives CRUD; suspend/reactivate/delete/restore.
+- BUG (real, módulo partners): partner_record_refund (SQL en public/migration-partners.sql). Si la comisión sigue 'pending' y hay reembolso PARCIAL y luego TOTAL: la comisión original → 'reversed' y el reverso total (-300) → 'reversed', pero el reverso parcial (-100) queda 'pending' → el saldo neto del partner queda en -100 € (debería ser 0). Fix: al reembolso total sobre comisión pending, marcar también como 'reversed' todos los reversos previos (related_commission_id = c.id, kind='reversal', status='pending'). (Con la comisión ya 'approved' no ocurre.)
+- Minor: POST /api/partners/payouts/request con solicitud abierta devuelve 409 reason 'below_minimum' ("Necesitas al menos 50 €") en lugar de 'open_request_exists', porque las comisiones ya están reservadas y el total disponible es 0 (comprobación de mínimo antes del unique). Sigue siendo 409.
+- Minor: partner_commissions.stripe_charge_id queda null con la API de Stripe actual (solo se rellena payment_intent); el reembolso funciona por payment_intent.
+- Entorno: POST /api/partners/apply válido devuelve 400 "Error sending confirmation email" (Supabase no puede enviar el email de confirmación a example.com / SMTP por defecto). No hay usuario residual. La ruta feliz de apply (creación partners+applications vía API) NO se pudo verificar end-to-end; se usó el fallback del encargo (createUser role partner + filas por service role). Revisar que el SMTP de Supabase esté configurado en producción.
+
+## Testing agent (backend) - Re-verificación puntual Partners (tras fix de partner_record_refund + open_request_exists)
+- scripts/test-partners.mjs ampliado (añadidos 10f = misma secuencia con comisión 'approved'; 13e ahora exige reason 'open_request_exists'). Resultado: 97/98; único fallo = 2a (entorno: Supabase "Error sending confirmation email" en /api/partners/apply, no es bug de código).
+- 10e OK: pending→parcial(-100)→total(-300): original, reverso parcial y total quedan 'reversed', neto 0. 10f OK: approved → reversos 'approved' (-100,-300), suma -400, neto 0.
+- 13e OK: segunda solicitud con una abierta → 409 reason 'open_request_exists'.
+- Fundadores 40/40. Limpieza: partners/tenants/profiles = 0 restos. Código de la app no modificado.
+
+## Testing agent (frontend) - Reserva360 Partners UI (escritorio 1440 / móvil 390)
+- Datos ZZ creados (2 users auth+profiles role partner, 2 partners) y BORRADOS (0 restos; creative borrada desde UI; solo quedan partner_audit_logs). Código no modificado.
+- OK: /partners (H1, pestañas, errores del formulario vacío); login partner → /partners/panel; resumen 10 tarjetas; tarjeta Referidos → pestaña Referidos; Mi enlace (?ref=ZZUI####, Copiado, selector de páginas); Comisiones (filtro); Pagos (botón deshabilitado + aviso de datos que faltan); Materiales (texto con {ENLACE} sustituido); Perfil guarda nombre fiscal/NIF → "Guardado"; móvil: hamburguesa con 7 pestañas y sin desbordamiento en el panel; pendiente (pt-pending, solo Resumen/Perfil); sin sesión → mensaje + botón "Ir al acceso de partners" (/partners#acceso).
+- Super admin: login → /dashboard → Growth Engine › Partners; Resumen (10 tarjetas + gráfico, tarjeta pendientes → Solicitudes); Partners (tabla, detalle, custom terms rate 25 → "Guardado", vigentes 25 % persistido y visto por el partner); Solicitudes: aprobar pending → Aprobado con código ZZPART####; Comisiones/Pagos; Materiales crear text/ver/eliminar; Configuración 20/12/30/50 (sin guardar); Informes 7 exportaciones 200 text/csv; Auditoría con eventos; CRM Comercial y Captación abren.
+- BUG (menor, UI): /partners en móvil 390px tiene desbordamiento horizontal (scrollWidth 436): la sección "Condiciones claras" (app/partners/page.js) — contenedor de 420px con tabla `min-w-[420px]` dentro de overflow-x-auto que no se contrae (falta min-w-0 en el hijo de grid/flex o w-full max-w-full). Panel y dashboard no desbordan.
+- Consola: solo 400 esperado (envío vacío de apply) y 401 esperado (/partners/panel sin sesión). Nota: la carga inicial de Resumen (admin) puede tardar >1,5 s ("Cargando…").
