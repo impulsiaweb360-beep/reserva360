@@ -2,13 +2,14 @@
 SaaS multi-tenant de reservas (Next.js 14 + Supabase + Stripe + Resend + YCloud WhatsApp). Idioma: español.
 
 ## Programa de Usuarios Fundadores (nov 2026)
-- 30 % de descuento durante 3 ciclos de facturación PAGADOS en Pro (19,99 €) y Business (39,99 €): 13,99 € / 27,99 € al mes.
-  En pago anual: 30 % el primer año (154 € / 308 €), que cuenta como los 3 ciclos.
+- Tarifas (dic 2026): Pro 19,99 €/mes o 220 €/año (3 profesionales); Business 29,99 €/mes o 330 €/año (profesionales ilimitados).
+- Fundador MENSUAL: 20 % durante 3 ciclos PAGADOS (15,99 € / 23,99 € al mes). Cupón Stripe r360_fundador_20.
+  Fundador ANUAL: precio anual normal (220 € / 330 €) cobrado al contratar y 13 meses cubiertos (1 mes gratis, trial_end tras el 1.er cobro).
 - Requisitos (datos reales, SQL founder_requirements): negocio creado antes del lanzamiento, con propietario (tenant_admin),
   nombre + teléfono + dirección, ≥1 servicio activo, horario con algún día abierto, ≥1 profesional activo.
 - La elegibilidad se congela en la fecha de lanzamiento (founder_program.launch_at). En esa fecha el modo lanzamiento (Pro gratis) se cierra solo.
 - Un negocio = un único beneficio: founder_benefits.tenant_id UNIQUE + trigger guard + bloqueo de fila en claim/activate + ciclos UNIQUE por factura.
-- Se activa en el primer checkout de Pro/Business (cupón Stripe r360_fundador_30). invoice.paid cuenta los ciclos; tras el 3.º se retira el cupón.
+- Se activa en el primer checkout de Pro/Business (cupón Stripe r360_fundador_20). invoice.paid cuenta los ciclos; tras el 3.º se retira el cupón.
 - Si cancela durante la promoción, pierde el descuento. Al cambiar entre Pro y Business conserva el descuento y los ciclos.
 - Panel del negocio: "Mi beneficio fundador". Super Admin: Growth Engine → Usuarios Fundadores (configuración, filtros, búsqueda, historial, auditoría, correcciones).
 - Migración: public/migration-fundadores.sql (YA EJECUTADA). Pruebas: scripts/test-fundadores.mjs (33/33; cambia launch_at temporalmente: usar solo con permiso).

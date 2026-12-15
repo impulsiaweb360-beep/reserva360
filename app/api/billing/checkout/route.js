@@ -44,7 +44,7 @@ export async function POST(request) {
     }
 
     // Programa de fundadores: reserva atómica en la BD (solo una solicitud puede ganar). Un único beneficio por negocio:
-    //  · Mensual: 30 % de descuento en los 3 primeros pagos (cupón).
+    //  · Mensual: 20 % de descuento en los 3 primeros pagos (cupón).
     //  · Anual: precio anual normal y 1 mes gratis extra (13 meses cubiertos). Sin cupón: el mes extra se añade
     //    por webhook al cobrarse la primera factura anual (lib/founders.js → applyAnnualBonusMonth).
     let founder = false;
@@ -84,7 +84,7 @@ export async function POST(request) {
       cancel_url: `${base}/dashboard?billing=cancelled`,
     };
     if (founder) {
-      // Mensual: cupón del 30 % (no se combina con otros códigos). Anual: sin cupón (mes gratis extra por webhook).
+      // Mensual: cupón del 20 % (no se combina con otros códigos). Anual: sin cupón (mes gratis extra por webhook).
       if (interval === 'month') params.discounts = [{ coupon: await ensureFounderCoupon(stripe) }];
       else params.custom_text = { submit: { message: 'Precio fundador: pagas 12 meses y tienes 13 (1 mes gratis). La primera renovación será un mes más tarde.' } };
       // La sesión caduca antes que la reserva (40 min)

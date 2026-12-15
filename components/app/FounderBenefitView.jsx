@@ -92,13 +92,13 @@ export default function FounderBenefitView({ onNavigate }) {
           {f.status === 'eligible' && !launched && (
             <Message tone="ok" icon={CheckCircle2}>
               <b>¡Ya cumples todos los requisitos!</b> Tu beneficio quedará confirmado en el lanzamiento ({launchTxt}). Mantén tu configuración hasta entonces.
-              El beneficio se aplicará automáticamente la primera vez que contrates Pro o Business: 30 % en pago mensual o 1 mes gratis en pago anual.
+              El beneficio se aplicará automáticamente la primera vez que contrates Pro o Business: 20 % en pago mensual o 1 mes gratis en pago anual.
             </Message>
           )}
           {f.status === 'eligible' && launched && (
             <Message tone="ok" icon={Sparkles}>
               <b>Eres usuario fundador.</b> {f.program.status === 'active'
-                ? 'Al contratar Pro o Business por primera vez se aplicará automáticamente: 30 % en pago mensual o 1 mes gratis en pago anual. Verás las condiciones antes de pagar.'
+                ? 'Al contratar Pro o Business por primera vez se aplicará automáticamente: 20 % en pago mensual o 1 mes gratis en pago anual. Verás las condiciones antes de pagar.'
                 : 'El programa está cerrado temporalmente: de momento no se pueden activar nuevos descuentos.'}
               {f.benefitStatus === 'reserved' && <div className="mt-1">Tienes un pago en curso con el descuento aplicado.</div>}
             </Message>

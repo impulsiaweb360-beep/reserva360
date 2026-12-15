@@ -297,6 +297,9 @@ backend:
       - working: true
         agent: "main"
         comment: "NUEVA REGLA ANUAL (aprobada por el usuario): fundador ANUAL paga el precio anual normal (220/440 €) HOY y queda cubierto 13 meses (12 + 1 gratis): p.ej. paga 1 ene → renueva 1 feb del año siguiente. Implementación: checkout reserva el beneficio también en anual (metadata r360_founder_mode='annual_bonus', SIN cupón); en invoice.paid (billing_reason subscription_create, >0 €) lib/founders.js applyAnnualBonusMonth pone trial_end = fin del periodo pagado + 1 mes (proration none, idempotente con metadata r360_bonus_applied). Estado Stripe 'trialing' durante el periodo (la app lo trata como plan de pago). Si en checkout se cambia de periodicidad con reserva abierta, se expira la sesión anterior y se reserva de nuevo. scripts/test-fundadores.mjs: 40/40 PASAN (6, 6a-6f: checkout anual, cambio anual→mensual, cobro 440 €, renovación a 13 meses, webhook repetido sin duplicar, a 12 meses no cobra y a 13 cobra 440 €)."
+      - working: true
+        agent: "main"
+        comment: "NUEVAS TARIFAS (aprobado): fundador mensual 20 % (cupón NUEVO r360_fundador_20); Business 29,99 €/mes y 330 €/año (Stripe: ensurePrices crea el precio nuevo con transfer_lookup_key y archiva el antiguo si el importe cambia; ya sincronizado en modo prueba); Business con profesionales ilimitados (lib/plans.js limits.employees=null; SQL public/migration-precios-business.sql para el trigger enforce_employee_limit, PENDIENTE de ejecutar por el usuario; tabla plans ya actualizada). test-fundadores 40/40 con importes nuevos (15,99 €, 330 €)."
 
   - task: "CRM Comercial - API completa para gestión de leads comerciales"
     implemented: true
@@ -1062,3 +1065,9 @@ agent_communication:
   - agent: testing
     message: |
       ✅ Fix de caché de slots verificado (14/14). Misma URL de slots refleja reserva (H desaparece) y cancelación (H reaparece), 409 en doble reserva, Cache-Control no-store presente, regresión 400/404/401/401 OK. Limpieza completa de datos ZZ Regresion. Script: /app/slots_cache_test.py.
+
+## Testing agent (backend) - Cambio de tarifas (fundador 20 %, Business 29,99/330, ilimitados)
+- Suite fundadores 40/40. Stripe test: r360_business_eur_month=2999 (month, activo), r360_business_eur_year=33000 (year, activo); cupón r360_fundador_20 percent_off=20 (duration forever, valid).
+- public.plans plan_business price=29.99, features incluye "Profesionales ilimitados".
+- GET / 200: contiene "29,99", sin "39,99" ni "30 %". Blog: contiene "29,99 €/mes", sin "10 profesionales". POST /api/billing/checkout sin sesión → 401.
+- No se tocaron datos reales ni código; trigger SQL no probado (según petición).

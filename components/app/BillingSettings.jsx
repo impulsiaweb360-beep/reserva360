@@ -136,7 +136,7 @@ export default function BillingSettings() {
             </div>
             <div className="rounded-lg border p-3">
               <div className="text-xs text-slate-500">Profesionales</div>
-              <div className="font-semibold">{s.usage.employees} / {lim.employees}</div>
+              <div className="font-semibold">{s.usage.employees} / {lim.employees ?? 'ilimitados'}</div>
             </div>
             <div className="rounded-lg border p-3">
               <div className="text-xs text-slate-500">Suscripción</div>
